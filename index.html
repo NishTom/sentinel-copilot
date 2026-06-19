@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentinel MSSP Co-Pilot — Free AI tool for Microsoft Sentinel architects</title>
+  <meta name="description" content="Free AI-powered tool for Microsoft Sentinel MSSP architects. Generate HLD documents, migration plans, gap analyses, and stakeholder frameworks instantly.">
+  <meta property="og:title" content="Sentinel MSSP Co-Pilot — Free AI tool">
+  <meta property="og:description" content="Generate enterprise Sentinel security artifacts with AI. HLD docs, migration plans, gap analyses — built for MSSP architects.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.28.1/dist/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff; --bg2: #f8fafc; --bg3: #f1f5f9; --bg4: #e2e8f0;
+      --bg-info: #eff6ff; --bg-success: #f0fdf4; --bg-warn: #fffbeb; --bg-danger: #fef2f2;
+      --text: #0f172a; --text2: #475569; --text3: #94a3b8; --text4: #cbd5e1;
+      --text-info: #1d4ed8; --text-success: #15803d; --text-warn: #b45309; --text-danger: #b91c1c;
+      --border: #e2e8f0; --border2: #cbd5e1; --border-info: #bfdbfe; --border-success: #bbf7d0;
+      --accent: #1d4ed8; --accent2: #6366f1;
+      --r: 8px; --rl: 14px; --rxl: 20px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+      --shadow-lg: 0 4px 24px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120; --bg2: #131e35; --bg3: #1a2640; --bg4: #243352;
+        --bg-info: #1a2f5e; --bg-success: #052e16; --bg-warn: #2d1f00; --bg-danger: #2d0a0a;
+        --text: #f0f4ff; --text2: #8892aa; --text3: #5a6580; --text4: #2e3d5a;
+        --text-info: #60a5fa; --text-success: #4ade80; --text-warn: #fbbf24; --text-danger: #f87171;
+        --border: #1e2d50; --border2: #243352; --border-info: #1d4ed8; --border-success: #166534;
+        --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.3);
+        --shadow-lg: 0 4px 32px rgba(0,0,0,.4);
+      }
+    }
+
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+    /* ── LANDING ── */
+    .landing {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px; background: var(--bg);
+    }
+    .landing-card {
+      max-width: 520px; width: 100%; text-align: center;
+    }
+    .logo-mark {
+      width: 56px; height: 56px; border-radius: 16px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #6366f1 100%);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px; box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+    }
+    .hero-title { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .hero-sub { font-size: 15px; color: var(--text2); margin-bottom: 28px; line-height: 1.6; max-width: 400px; margin-left: auto; margin-right: auto; }
+    .feature-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 32px; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: var(--bg2); border: 0.5px solid var(--border); color: var(--text2); }
+    .btn-launch {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; font-size: 15px; font-weight: 600;
+      font-family: var(--font); border-radius: var(--r); cursor: pointer;
+      background: linear-gradient(135deg, #1d4ed8 0%, #6366f1 100%);
+      color: #fff; border: none; box-shadow: 0 4px 16px rgba(99,102,241,0.35);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-launch:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(99,102,241,0.45); }
+    .built-by { margin-top: 24px; font-size: 12px; color: var(--text3); }
+    .built-by a { color: var(--text-info); text-decoration: none; }
+    .built-by a:hover { text-decoration: underline; }
+
+    /* ── WIZARD MODAL ── */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .wizard { background: var(--bg); border-radius: var(--rxl); padding: 32px; max-width: 480px; width: 100%; box-shadow: var(--shadow-lg); }
+    .wiz-step { display: none; } .wiz-step.active { display: block; }
+    .wiz-progress { display: flex; gap: 6px; margin-bottom: 24px; }
+    .wiz-dot { flex: 1; height: 3px; border-radius: 2px; background: var(--border2); transition: background .3s; }
+    .wiz-dot.done { background: var(--accent); }
+    .wiz-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+    .wiz-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+
+    /* ── ENV CHIPS ── */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      padding: 6px 14px; font-size: 12px; border-radius: 20px;
+      border: 0.5px solid var(--border2); cursor: pointer; background: var(--bg2);
+      color: var(--text2); font-family: var(--font); transition: none; user-select: none;
+    }
+    .chip.sel { background: var(--bg-info); border-color: var(--border-info); color: var(--text-info); font-weight: 500; }
+    .chip-label { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; }
+
+    /* ── FORM FIELDS ── */
+    .tf { width: 100%; padding: 9px 11px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--r); font-family: var(--font); background: var(--bg); color: var(--text); box-sizing: border-box; }
+    .tf:focus { outline: none; border-color: var(--border-info); }
+    textarea.tf { resize: vertical; }
+    .field-lbl { font-size: 12px; font-weight: 500; display: block; margin-bottom: 5px; color: var(--text2); }
+    .field-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+    /* ── BUTTONS ── */
+    .btn-p { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; font-size: 13px; font-weight: 500; font-family: var(--font); border-radius: var(--r); cursor: pointer; border: 0.5px solid var(--border-info); background: var(--bg-info); color: var(--text-info); }
+    .btn-p:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-p.full { width: 100%; justify-content: center; padding: 11px; }
+    .btn-grad { display: inline-flex; align-items: center; gap: 6px; padding: 10px 22px; font-size: 13px; font-weight: 600; font-family: var(--font); border-radius: var(--r); cursor: pointer; border: none; background: linear-gradient(135deg, #1d4ed8 0%, #6366f1 100%); color: #fff; width: 100%; justify-content: center; }
+    .btn-grad:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-ghost { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; font-size: 12px; font-family: var(--font); border-radius: var(--r); cursor: pointer; border: 0.5px solid var(--border); background: transparent; color: var(--text2); }
+    .btn-ghost:hover { background: var(--bg2); }
+    .btn-sm-link { font-size: 12px; color: var(--text3); background: none; border: none; cursor: pointer; font-family: var(--font); padding: 0; }
+    .btn-sm-link:hover { color: var(--text2); }
+
+    /* ── APP SHELL ── */
+    .app { display: none; flex-direction: column; min-height: 100vh; }
+    .app.visible { display: flex; }
+    .app-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; border-bottom: 0.5px solid var(--border);
+      background: var(--bg); position: sticky; top: 0; z-index: 10;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
+    .hdr-logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #1d4ed8, #6366f1); display: flex; align-items: center; justify-content: center; }
+    .app-body { max-width: 920px; margin: 0 auto; padding: 18px 20px; flex: 1; width: 100%; }
+
+    /* ── TABS ── */
+    .tab { padding: 5px 12px; font-size: 13px; border-radius: var(--r); cursor: pointer; font-family: var(--font); border: 0.5px solid var(--border); background: transparent; color: var(--text2); }
+    .tab.on { background: var(--bg-info); color: var(--text-info); border-color: var(--border-info); }
+
+    /* ── BADGES ── */
+    .bdg { font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+    .bdg-n { background: var(--bg2); border: 0.5px solid var(--border); color: var(--text2); }
+    .bdg-s { background: var(--bg-success); border: 0.5px solid var(--border-success); color: var(--text-success); }
+    .bdg-b { background: var(--bg-info); border: 0.5px solid var(--border-info); color: var(--text-info); }
+
+    /* ── CTX BAR ── */
+    .ctx-bar { display: flex; gap: 12px; flex-wrap: wrap; padding: 7px 12px; background: var(--bg2); border-radius: var(--r); border: 0.5px solid var(--border); margin-bottom: 16px; font-size: 12px; }
+
+    /* ── MESSAGES ── */
+    .msg-box { min-height: 260px; max-height: 42vh; overflow-y: auto; border: 0.5px solid var(--border); border-radius: var(--rl); padding: 12px; background: var(--bg2); display: flex; flex-direction: column; gap: 10px; }
+    .msg-u { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 10px 12px; }
+    .msg-a { border-left: 2px solid var(--border-info); padding: 8px 12px; }
+    .msg-lbl { font-size: 11px; font-weight: 500; color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── QUICK PROMPTS ── */
+    .qp { text-align: left; padding: 8px 10px; font-size: 12px; color: var(--text2); background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r); cursor: pointer; font-family: var(--font); line-height: 1.4; display: flex; gap: 6px; align-items: flex-start; }
+    .qp:hover { background: var(--bg3); border-color: var(--border2); }
+
+    /* ── TASK UI ── */
+    .tfa { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 16px; margin-bottom: 12px; }
+    .out-wrap { border: 0.5px solid var(--border2); border-radius: var(--rl); border-left: 2px solid var(--accent); overflow: hidden; margin-top: 12px; box-shadow: var(--shadow); }
+    .out-hdr { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: var(--bg2); border-bottom: 0.5px solid var(--border); }
+    .out-body { padding: 16px; max-height: 60vh; overflow-y: auto; background: var(--bg); }
+
+    /* ── FOOTER ── */
+    .app-footer {
+      border-top: 0.5px solid var(--border); padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: var(--bg2); font-size: 12px; color: var(--text3);
+    }
+    .footer-brand { display: flex; align-items: center; gap: 8px; }
+    .footer-cta { display: flex; align-items: center; gap: 10px; }
+    .cta-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; font-size: 12px; font-weight: 500; font-family: var(--font);
+      border-radius: 20px; border: 0.5px solid var(--border-info);
+      background: var(--bg-info); color: var(--text-info); cursor: pointer; text-decoration: none;
+    }
+    .cta-pill:hover { background: var(--bg3); }
+
+    /* ── MD TABLES ── */
+    .mdt { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+    .mdt th { padding: 7px 9px; text-align: left; border-bottom: 1px solid var(--border2); font-weight: 500; color: var(--text2); font-size: 11px; white-space: nowrap; background: var(--bg2); }
+    .mdt td { padding: 6px 9px; border-bottom: 0.5px solid var(--border); vertical-align: top; }
+
+    /* ── SHARE MODAL ── */
+    .share-modal { background: var(--bg); border-radius: var(--rl); padding: 24px; max-width: 500px; width: 100%; box-shadow: var(--shadow-lg); }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+    @media (max-width: 600px) {
+      .hero-title { font-size: 22px; }
+      .feature-pills { gap: 4px; }
+      .app-body { padding: 14px; }
+      .app-footer { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<h1 class="sr-only">Sentinel MSSP Co-Pilot — free AI tool for Microsoft Sentinel architects</h1>
+
+<!-- ═══════════════════════════════════════════════════
+     LANDING PAGE
+═══════════════════════════════════════════════════ -->
+<div id="landing" class="landing">
+  <div class="landing-card">
+    <div class="logo-mark" aria-hidden="true">
+      <i class="ti ti-shield-check" style="font-size:26px;color:#fff;"></i>
+    </div>
+    <h2 class="hero-title">Sentinel MSSP Co-Pilot</h2>
+    <p class="hero-sub">AI-powered security architecture artifacts for Microsoft Sentinel architects. Generate HLD documents, migration plans, and gap analyses in seconds.</p>
+    <div class="feature-pills" role="list">
+      <span class="pill" role="listitem"><i class="ti ti-file-description" aria-hidden="true"></i> HLD documents</span>
+      <span class="pill" role="listitem"><i class="ti ti-switch-horizontal" aria-hidden="true"></i> Migration plans</span>
+      <span class="pill" role="listitem"><i class="ti ti-zoom-in" aria-hidden="true"></i> Gap analysis</span>
+      <span class="pill" role="listitem"><i class="ti ti-messages" aria-hidden="true"></i> Stakeholder Q&A</span>
+      <span class="pill" role="listitem"><i class="ti ti-chart-bar" aria-hidden="true"></i> Workload assessments</span>
+      <span class="pill" role="listitem"><i class="ti ti-tool" aria-hidden="true"></i> Fix plans</span>
+    </div>
+    <button class="btn-launch" onclick="startWizard()">
+      <i class="ti ti-rocket" aria-hidden="true"></i> Get started — it's free
+    </button>
+    <p class="built-by">
+      Free tool built by <a href="https://www.linkedin.com/in/nishant-tomar/" target="_blank" rel="noopener" id="author-link-landing">Nishant</a> · Senior Microsoft Sentinel Architect ·
+      <a href="https://www.linkedin.com/in/nishant-tomar/" target="_blank" rel="noopener">Book a free Sentinel Gap Audit →</a>
+    </p>
+    <p style="margin-top:10px;font-size:11px;color:var(--text3);">Requires your own AI API key (Anthropic, OpenAI, or Google) · Your data goes directly to your chosen provider, never through any other server</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SETUP WIZARD
+═══════════════════════════════════════════════════ -->
+<div id="wizard-bg" class="overlay" style="display:none;">
+  <div class="wizard">
+    <div class="wiz-progress" role="progressbar" aria-label="Setup progress" aria-valuenow="1" aria-valuemax="3">
+      <div class="wiz-dot" id="dot1"></div>
+      <div class="wiz-dot" id="dot2"></div>
+      <div class="wiz-dot" id="dot3"></div>
+    </div>
+
+    <!-- Step 1: Provider + API Key -->
+    <div class="wiz-step active" id="wiz1">
+      <p class="wiz-title"><i class="ti ti-key" aria-hidden="true"></i> Choose your AI provider</p>
+      <p class="wiz-sub">The co-pilot calls the AI API directly from your browser using whichever provider you already have a key for. Your key is stored in this browser session only — never saved to any server.</p>
+
+      <span class="chip-label">AI provider</span>
+      <div class="chip-group" id="provider-chips" role="group" aria-label="AI provider" style="margin-bottom:16px;">
+        <button class="chip sel" data-provider="anthropic"><i class="ti ti-sparkles" aria-hidden="true"></i> Anthropic Claude</button>
+        <button class="chip" data-provider="openai"><i class="ti ti-sparkles" aria-hidden="true"></i> OpenAI GPT</button>
+        <button class="chip" data-provider="google"><i class="ti ti-sparkles" aria-hidden="true"></i> Google Gemini</button>
+      </div>
+
+      <label class="field-lbl" for="key-inp" id="key-lbl">Anthropic API key</label>
+      <input id="key-inp" type="password" class="tf" placeholder="sk-ant-api03-..." style="margin-bottom:6px;" aria-label="API key">
+      <p class="field-hint" id="key-hint">Get a key free at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--text-info);">console.anthropic.com</a> — pay-as-you-go, typically &lt;$1 for dozens of documents.</p>
+      <div id="key-err" style="display:none;font-size:12px;color:var(--text-danger);margin-top:8px;margin-bottom:4px;"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+        <button class="btn-grad" onclick="wiz1Next()" style="width:auto;padding:9px 24px;">Next <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+
+    <!-- Step 2: Environment Profile -->
+    <div class="wiz-step" id="wiz2">
+      <p class="wiz-title"><i class="ti ti-server-2" aria-hidden="true"></i> Your environment</p>
+      <p class="wiz-sub">Quick setup so the co-pilot generates output specific to your environment, not generic templates.</p>
+
+      <span class="chip-label">Organization type</span>
+      <div class="chip-group" id="org-chips" role="group" aria-label="Organization type">
+        <button class="chip sel" data-group="org" data-val="MSSP — delivering Sentinel to multiple clients">MSSP</button>
+        <button class="chip" data-group="org" data-val="Enterprise — running Sentinel in-house">Enterprise SOC</button>
+        <button class="chip" data-group="org" data-val="Government / regulated sector">Government</button>
+        <button class="chip" data-group="org" data-val="Telecom / critical infrastructure">Telecom</button>
+      </div>
+
+      <span class="chip-label">Primary security platform</span>
+      <div class="chip-group" id="platform-chips" role="group" aria-label="Primary platform">
+        <button class="chip sel" data-group="platform" data-val="Microsoft Sentinel (full Sentinel deployment)">Microsoft Sentinel</button>
+        <button class="chip" data-group="platform" data-val="Sentinel + Defender XDR (unified SOC)">Sentinel + Defender XDR</button>
+        <button class="chip" data-group="platform" data-val="Migrating to Defender Data Lake / Unified SOC">Migrating to Unified SOC</button>
+        <button class="chip" data-group="platform" data-val="Migrating from Splunk or QRadar to Sentinel">Migrating from SIEM</button>
+      </div>
+
+      <span class="chip-label">Environment scale</span>
+      <div class="chip-group" id="scale-chips" role="group" aria-label="Environment scale">
+        <button class="chip" data-group="scale" data-val="Small — under 50 analytics rules, 1–2 workspaces">Small (&lt;50 rules)</button>
+        <button class="chip sel" data-group="scale" data-val="Medium — 50–200 analytics rules, 2–5 workspaces">Medium (50–200 rules)</button>
+        <button class="chip" data-group="scale" data-val="Large — 200+ analytics rules, multi-workspace multi-tenant">Large (200+ rules)</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-top:20px;">
+        <button class="btn-ghost" onclick="goWiz(1)"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back</button>
+        <button class="btn-grad" onclick="goWiz(3)" style="width:auto;padding:9px 24px;">Next <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+
+    <!-- Step 3: Pain Points + HLD Template -->
+    <div class="wiz-step" id="wiz3">
+      <p class="wiz-title"><i class="ti ti-target" aria-hidden="true"></i> Primary challenges</p>
+      <p class="wiz-sub">Select your top pain points so the co-pilot focuses on what matters most. Pick as many as apply.</p>
+
+      <div class="chip-group" id="pain-chips" role="group" aria-label="Pain points" style="margin-bottom:18px;">
+        <button class="chip" data-group="pain" data-multi="true" data-val="Detection gaps and alert fatigue">Detection gaps / alert fatigue</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="PIM / JIT access not configured or incomplete">PIM / JIT access gaps</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="MSSP architecture and Lighthouse delegation design">MSSP / Lighthouse design</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="Sentinel to Defender Data Lake migration planning">Sentinel → SDL migration</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="Architecture documentation backlog (HLD docs, gap analyses)">Documentation backlog</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="SOAR / playbook coverage and reliability">SOAR / playbook gaps</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="Cross-tenant access for Shaw or other tenants">Cross-tenant access</button>
+        <button class="chip" data-group="pain" data-multi="true" data-val="Sentinel cost and data ingestion optimization">Cost optimization</button>
+      </div>
+
+      <label class="field-lbl" for="hld-tmpl-inp">Your HLD template (optional — paste section headings or formatting notes)</label>
+      <textarea id="hld-tmpl-inp" class="tf" style="min-height:80px;margin-bottom:4px;" placeholder="Paste your organization's HLD template structure here. If blank, the co-pilot uses a comprehensive 12-section enterprise template."></textarea>
+      <p class="field-hint">Skip this now — you can add it later in the Context tab.</p>
+
+      <div style="display:flex;justify-content:space-between;margin-top:20px;">
+        <button class="btn-ghost" onclick="goWiz(2)"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back</button>
+        <button class="btn-grad" onclick="launchTool()" style="width:auto;padding:9px 24px;"><i class="ti ti-rocket" aria-hidden="true"></i> Launch co-pilot</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SHARE MODAL
+═══════════════════════════════════════════════════ -->
+<div id="share-bg" class="overlay" style="display:none;">
+  <div class="share-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <p style="font-size:15px;font-weight:600;"><i class="ti ti-brand-linkedin" aria-hidden="true"></i> Share on LinkedIn</p>
+      <button class="btn-ghost" onclick="closeShare()" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:8px;">Ready-to-post LinkedIn copy. Edit freely before posting.</p>
+    <textarea id="share-text" class="tf" style="min-height:260px;font-size:12px;line-height:1.7;" readonly></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button onclick="copyShare()" class="btn-grad" style="flex:1;"><i class="ti ti-copy" aria-hidden="true"></i> Copy post</button>
+      <button onclick="closeShare()" class="btn-ghost">Done</button>
+    </div>
+    <p id="share-copied" style="display:none;font-size:12px;color:var(--text-success);margin-top:8px;text-align:center;">Copied — paste directly into LinkedIn.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════════════════ -->
+<div id="app" class="app">
+
+  <header class="app-hdr">
+    <div class="hdr-left">
+      <div class="hdr-logo" aria-hidden="true"><i class="ti ti-shield-check" style="font-size:14px;color:#fff;"></i></div>
+      <span style="font-size:14px;font-weight:600;">Sentinel MSSP Co-Pilot</span>
+      <span class="bdg bdg-n" id="env-bdg">Loading...</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;gap:4px;" id="tabs" role="tablist"></div>
+      <button onclick="openShare()" class="btn-ghost" title="Share on LinkedIn" aria-label="Share on LinkedIn">
+        <i class="ti ti-brand-linkedin" aria-hidden="true"></i> Share
+      </button>
+      <button onclick="resetWizard()" class="btn-ghost" title="Change settings" aria-label="Change settings">
+        <i class="ti ti-settings-2" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-body">
+
+    <div class="ctx-bar">
+      <span id="env-summary" style="color:var(--text2);font-size:12px;"></span>
+      <span id="pain-summary" style="color:var(--text-info);font-size:12px;"></span>
+    </div>
+
+    <!-- CHAT -->
+    <section id="panel-chat" aria-label="Chat">
+      <div id="qgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px;" role="list" aria-label="Quick prompts"></div>
+      <div id="msgs" class="msg-box" aria-live="polite" aria-label="Conversation">
+        <div id="chat-empty" style="text-align:center;padding:28px 0;color:var(--text3);font-size:13px;">
+          <i class="ti ti-message-dots" style="font-size:28px;display:block;margin-bottom:8px;" aria-hidden="true"></i>
+          Ask anything about your Sentinel environment or pick a quick prompt above.
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:flex-end;">
+        <textarea id="chat-in" class="tf" style="flex:1;min-height:60px;max-height:120px;" placeholder="Describe what you need — architecture review, document generation, migration guidance, gap analysis..." aria-label="Message input"></textarea>
+        <button id="send-btn" class="btn-p" style="height:60px;padding:0 16px;flex-shrink:0;" aria-label="Send message"><i class="ti ti-send" aria-hidden="true"></i></button>
+      </div>
+      <p style="font-size:11px;color:var(--text3);margin:4px 0 0;">Enter to send · Shift+Enter for new line</p>
+    </section>
+
+    <!-- TASKS -->
+    <section id="panel-tasks" style="display:none;" aria-label="Document tasks">
+      <div id="task-tabs" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;scrollbar-width:thin;" role="tablist"></div>
+      <div id="task-form" class="tfa"></div>
+      <button id="gen-btn" class="btn-grad"><i class="ti ti-wand" aria-hidden="true"></i> Generate document</button>
+      <div id="task-out" style="display:none;" class="out-wrap">
+        <div class="out-hdr">
+          <span style="font-size:12px;font-weight:500;color:var(--text2);">Generated document</span>
+          <div style="display:flex;gap:5px;">
+            <button id="copy-btn" class="btn-ghost"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
+            <button id="copy-attr-btn" class="btn-ghost"><i class="ti ti-copy-plus" aria-hidden="true"></i> Copy with credit</button>
+            <button id="refine-btn" class="btn-ghost"><i class="ti ti-message-forward" aria-hidden="true"></i> Refine ↗</button>
+          </div>
+        </div>
+        <div id="task-out-body" class="out-body"></div>
+      </div>
+    </section>
+
+    <!-- CONTEXT -->
+    <section id="panel-context" style="display:none;" aria-label="Context settings">
+      <div style="background:var(--bg-info);border:0.5px solid var(--border-info);border-radius:var(--r);padding:10px 12px;margin-bottom:16px;font-size:12px;color:var(--text-info);">
+        <i class="ti ti-info-circle" aria-hidden="true"></i> Your environment profile from setup is already active. Add more detail here to make outputs even more specific.
+      </div>
+      <label class="field-lbl" for="ctx-extra">Additional environment context</label>
+      <p style="font-size:11px;color:var(--text3);margin:0 0 6px;">Workspace names, connector count, specific topology, active projects, current pain points — anything more specific than your wizard setup.</p>
+      <textarea id="ctx-extra" class="tf" style="min-height:100px;margin-bottom:14px;" placeholder="e.g. 3 Sentinel workspaces, 142 analytics rules, 38 Logic App playbooks, Lighthouse with 4 delegated subscriptions, PIM not configured for Tier-2 analysts, Defender Data Lake migration not started..."></textarea>
+      <label class="field-lbl" for="ctx-hld">HLD template (override or add to what you provided during setup)</label>
+      <textarea id="ctx-hld" class="tf" style="min-height:80px;margin-bottom:14px;" placeholder="Paste your organization's HLD template section headings, formatting requirements, document control structure..."></textarea>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button id="save-ctx-btn" style="padding:8px 20px;font-size:13px;font-weight:500;font-family:var(--font);border-radius:var(--r);cursor:pointer;border:0.5px solid var(--border-success);background:var(--bg-success);color:var(--text-success);"><i class="ti ti-check" aria-hidden="true"></i> Save context</button>
+        <span id="ctx-saved" style="display:none;font-size:12px;color:var(--text-success);">Saved.</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-brand">
+      <i class="ti ti-shield-check" style="color:var(--text-info);" aria-hidden="true"></i>
+      <span>Sentinel MSSP Co-Pilot — free tool</span>
+      <span style="color:var(--text4);">·</span>
+      <span>Built by <a id="author-link" href="https://www.linkedin.com/in/nishant-tomar/" target="_blank" rel="noopener" style="color:var(--text-info);text-decoration:none;">Nishant</a>, Senior Microsoft Sentinel Architect</span>
+    </div>
+    <div class="footer-cta">
+      <a id="audit-link" href="https://www.linkedin.com/in/nishant-tomar/" target="_blank" rel="noopener" class="cta-pill">
+        <i class="ti ti-calendar-check" aria-hidden="true"></i> Book a free Sentinel Gap Audit
+      </a>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+let apiKey = sessionStorage.getItem('scp_key') || '';
+let apiProvider = sessionStorage.getItem('scp_provider') || 'anthropic';
+let envProfile = {}, painPoints = [], hldTemplate = '', extraCtx = '', hldCtxOverride = '';
+let chatHistory = [], selTask = 'hld', taskInputs = {}, lastOut = '', loading = false;
+
+const LINKEDIN_URL = 'https://www.linkedin.com/in/nishant-tomar/'; // ← Replace with your actual LinkedIn URL
+const TOOL_URL = 'https://nishtom.github.io/sentinel-copilot'; // ← Replace after deploying
+
+const PROVIDERS = {
+  anthropic: {
+    label: 'Anthropic API key',
+    placeholder: 'sk-ant-api03-...',
+    prefix: 'sk-ant-',
+    hintHTML: 'Get a key free at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--text-info);">console.anthropic.com</a> — pay-as-you-go, typically &lt;$1 for dozens of documents.',
+    errHint: 'Key should start with sk-ant- — get yours at console.anthropic.com'
+  },
+  openai: {
+    label: 'OpenAI API key',
+    placeholder: 'sk-proj-... or sk-...',
+    prefix: 'sk-',
+    hintHTML: 'Get a key free at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:var(--text-info);">platform.openai.com</a> — pay-as-you-go pricing.',
+    errHint: 'Key should start with sk- — get yours at platform.openai.com'
+  },
+  google: {
+    label: 'Google AI (Gemini) API key',
+    placeholder: 'AIza...',
+    prefix: 'AIza',
+    hintHTML: 'Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--text-info);">aistudio.google.com</a> — Gemini has a generous free tier.',
+    errHint: 'Key should start with AIza — get yours at aistudio.google.com'
+  }
+};
+
+function setProvider(p) {
+  apiProvider = p;
+  document.querySelectorAll('#provider-chips .chip').forEach(c => c.classList.toggle('sel', c.dataset.provider === p));
+  const cfg = PROVIDERS[p];
+  document.getElementById('key-lbl').textContent = cfg.label;
+  document.getElementById('key-inp').placeholder = cfg.placeholder;
+  document.getElementById('key-hint').innerHTML = cfg.hintHTML;
+  document.getElementById('key-err').style.display = 'none';
+}
+
+// ════════════════════════════════════════════════════════════
+// WIZARD
+// ════════════════════════════════════════════════════════════
+function startWizard() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('wizard-bg').style.display = 'flex';
+  updateDots(1);
+  document.getElementById('key-inp').addEventListener('keydown', e => { if (e.key === 'Enter') wiz1Next(); });
+  initChips();
+}
+
+function initChips() {
+  document.querySelectorAll('#provider-chips .chip').forEach(chip => {
+    chip.addEventListener('click', function() { setProvider(this.dataset.provider); });
+  });
+  document.querySelectorAll('.chip[data-group]').forEach(chip => {
+    chip.addEventListener('click', function() {
+      const group = this.dataset.group;
+      const isMulti = this.dataset.multi === 'true';
+      if (!isMulti) {
+        document.querySelectorAll(`.chip[data-group="${group}"]`).forEach(c => c.classList.remove('sel'));
+        this.classList.add('sel');
+      } else {
+        this.classList.toggle('sel');
+      }
+    });
+  });
+}
+
+function updateDots(step) {
+  [1,2,3].forEach(i => {
+    document.getElementById('dot' + i).className = 'wiz-dot' + (i <= step ? ' done' : '');
+  });
+}
+
+function wiz1Next() {
+  const v = document.getElementById('key-inp').value.trim();
+  const cfg = PROVIDERS[apiProvider];
+  if (!v.startsWith(cfg.prefix)) {
+    const e = document.getElementById('key-err');
+    e.textContent = cfg.errHint;
+    e.style.display = 'block'; return;
+  }
+  apiKey = v; sessionStorage.setItem('scp_key', apiKey);
+  sessionStorage.setItem('scp_provider', apiProvider);
+  document.getElementById('key-err').style.display = 'none';
+  goWiz(2);
+}
+
+function goWiz(step) {
+  document.querySelectorAll('.wiz-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('wiz' + step).classList.add('active');
+  updateDots(step);
+}
+
+function launchTool() {
+  // Collect environment profile
+  const org = document.querySelector('.chip[data-group="org"].sel')?.dataset.val || 'MSSP';
+  const platform = document.querySelector('.chip[data-group="platform"].sel')?.dataset.val || 'Microsoft Sentinel';
+  const scale = document.querySelector('.chip[data-group="scale"].sel')?.dataset.val || 'Medium environment';
+  envProfile = { org, platform, scale };
+
+  // Collect pain points
+  painPoints = [...document.querySelectorAll('.chip[data-multi="true"].sel')].map(c => c.dataset.val);
+
+  // HLD template
+  hldTemplate = document.getElementById('hld-tmpl-inp').value.trim();
+
+  document.getElementById('wizard-bg').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  initApp();
+}
+
+function resetWizard() {
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('wizard-bg').style.display = 'flex';
+  goWiz(1);
+}
+
+// ════════════════════════════════════════════════════════════
+// SYSTEM PROMPT
+// ════════════════════════════════════════════════════════════
+const DEFAULT_HLD = `ENTERPRISE HLD STRUCTURE (use this if no custom template provided):
+1. Document Control (version table, author, status, approvers)
+2. Executive Summary (objective, scope, key decisions)
+3. Background & Business Context (current state, business drivers table)
+4. Scope (in-scope, out-of-scope)
+5. Objectives (bulleted list)
+6. High-Level Requirements (FR table: ID | Requirement | Priority | Notes; NFR table: ID | Requirement | Description)
+7. Assumptions table (ID | Assumption | Impact if False)
+8. Dependencies table (ID | Dependency | Owner | Status)
+9. Current-State Architecture (summary + challenges table: Area | Challenge | Impact)
+10. Target-State Architecture (narrative + Mermaid diagram)
+11. Access Model (principles + access groups table)
+12. Implementation Approach (named phases: Discovery, Design, Pilot, Production, Optimization)
+13. Validation & Testing table (Test Case | Description | Expected Result | Status)
+14. Risks & Mitigations table (Risk | Impact | Likelihood | Mitigation)
+15. Open Questions table (ID | Question | Owner | Status)
+16. RACI Matrix table
+17. Governance & Review (areas + frequency table)
+18. Appendix: Naming Standards, Architecture Diagrams, Design Decision Log, Approval Block`;
+
+function sys() {
+  const painStr = painPoints.length > 0 ? painPoints.map(p => '- ' + p).join('\n') : '- General MSSP architecture and documentation';
+  const hldSection = (hldTemplate || hldCtxOverride)
+    ? `USER'S HLD TEMPLATE (follow this structure exactly for all HLD documents):\n${hldTemplate || hldCtxOverride}`
+    : DEFAULT_HLD;
+
+  return `You are a Senior Microsoft Security Architecture expert and AI co-pilot specializing in Microsoft Sentinel MSSP environments.
+
+You help security architects, SOC managers, MSSP delivery leads, and CISOs generate production-ready enterprise security architecture artifacts.
+
+ENVIRONMENT PROFILE:
+- Organization type: ${envProfile.org || 'MSSP'}
+- Security platform: ${envProfile.platform || 'Microsoft Sentinel'}
+- Environment scale: ${envProfile.scale || 'Medium — 50–200 analytics rules'}
+- Primary challenges:
+${painStr}
+${extraCtx ? '\nADDITIONAL CONTEXT:\n' + extraCtx : ''}
+
+EXPERTISE AREAS:
+- Microsoft Sentinel architecture, multi-workspace MSSP topology
+- Azure Lighthouse cross-tenant delegation and governance
+- Privileged Identity Management (PIM) and JIT access
+- SOAR via Logic Apps and Azure Functions
+- KQL detection engineering and threat hunting (MITRE ATT&CK)
+- Defender XDR integration and Unified SOC platform (Defender Data Lake)
+- Sentinel Data Lake (SDL) and historical investigation patterns
+- Data connector coverage and ingestion optimization
+- MSSP operational models, SLA, escalation frameworks
+- Threat actors: Silk Typhoon, BPFDoor/Red Menshen, UAT-9244
+
+${hldSection}
+
+OUTPUT STANDARDS:
+- Enterprise-grade quality suitable for CISO, ARB, and leadership review
+- Numbered sections with clear hierarchy
+- Tables where relevant: requirements (FR/NFR), risks, RACI, dependencies, decision logs, approval blocks, test cases, gap registers
+- Include named implementation phases where relevant (Discovery, Design, Pilot, Production, Optimization)
+- Accurate Microsoft product names, service tiers, Azure resource types, API references
+- KQL examples where technically relevant and accurate
+- Gap analyses must include: Gap ID | Area | Current State | Target State | Severity | Root Cause | Recommended Fix | Estimated Effort | Owner
+- Migration plans: phased approach, rollback considerations, stakeholder checkpoints, T-shirt effort estimates
+- Always produce the complete document — not a summary or outline
+
+Generate thorough, specific, production-ready artifacts. Never give generic advice. Produce the actual document.`;
+}
+
+// ════════════════════════════════════════════════════════════
+// TASKS
+// ════════════════════════════════════════════════════════════
+const TASKS = {
+  hld: { label:'HLD document', icon:'ti-file-description', desc:'Full enterprise HLD with your template structure', fields:[
+    {k:'projectName', l:'Project name', t:'text', p:'e.g. Microsoft Sentinel MSSP platform redesign'},
+    {k:'scope', l:'Scope & objectives', t:'ta', p:'What is this design covering? Key objectives and success criteria...'},
+    {k:'currentState', l:'Current state summary', t:'ta', p:'Existing architecture, tools, gaps, known challenges...'},
+    {k:'targetState', l:'Target state & requirements', t:'ta', p:'Desired end state, technical requirements, acceptance criteria...'},
+    {k:'constraints', l:'Constraints & assumptions', t:'ta', p:'Timeline, budget, technology constraints, compliance requirements...'},
+    {k:'stakeholders', l:'Key stakeholders', t:'text', p:'e.g. CISO, SOC Lead, IAM Lead, Cloud Platform, Microsoft TAM'}
+  ]},
+  migration: { label:'Migration plan', icon:'ti-switch-horizontal', desc:'Phased migration with prereqs, risks and rollback', fields:[
+    {k:'migrationName', l:'Migration name', t:'text', p:'e.g. Microsoft Sentinel → Defender Data Lake (Unified SOC Platform)'},
+    {k:'current', l:'Current platform / state', t:'ta', p:'Current environment: workspaces, connectors, rules, topology, known issues...'},
+    {k:'target', l:'Target platform / state', t:'ta', p:'Target: Defender XDR portal, Unified SOC, Defender Data Lake, MSSP model changes...'},
+    {k:'timeline', l:'Target timeline', t:'text', p:'e.g. Discovery Q2 2026 · Pilot Q3 2026 · Production Q4 2026'},
+    {k:'workloads', l:'Workloads in scope', t:'ta', p:'Data connectors, analytics rules, playbooks, workbooks, automation rules to migrate...'},
+    {k:'constraints', l:'Constraints & dependencies', t:'ta', p:'Approval gates, licensing, compliance requirements, contract terms, team capacity...'}
+  ]},
+  gapAnalysis: { label:'Gap analysis', icon:'ti-zoom-in', desc:'Full gap register with severity ratings and fix roadmap', fields:[
+    {k:'area', l:'Analysis area', t:'sel', opts:['MSSP design & architecture','PIM / JIT access architecture','Detection coverage (analytics rules)','Workspace topology','Data connector coverage','SOAR / playbook coverage','Reporting & workbooks','Lighthouse delegation model','Sentinel Data Lake / Defender Data Lake readiness','Identity-based detection gaps','Cost and ingestion optimization','Custom area']},
+    {k:'customArea', l:'Custom area details (if applicable)', t:'text', p:'Describe your specific area...'},
+    {k:'currentState', l:'Current state', t:'ta', p:'What exists today? Config, topology, coverage numbers, pain points...'},
+    {k:'targetState', l:'Target / expected state', t:'ta', p:'What should it look like? Best practices, your organization requirements...'},
+    {k:'knownIssues', l:'Known issues / pain points', t:'ta', p:'What is broken, missing, or causing operational pain right now?'}
+  ]},
+  stakeholderQA: { label:'Stakeholder questions', icon:'ti-messages', desc:'Vendor escalation and leadership Q&A frameworks', fields:[
+    {k:'meetingType', l:'Meeting type', t:'sel', opts:['Microsoft TAM / escalation call','CISO / senior leadership review','Architecture review board','SOC leadership steering','Vendor / Microsoft product group','Board / executive briefing']},
+    {k:'topic', l:'Meeting topic / agenda', t:'ta', p:'What is the meeting about? What will be discussed and decided?'},
+    {k:'position', l:'Your current position / challenge', t:'ta', p:'What are you dealing with? What decision or blocker needs resolution?'},
+    {k:'outcome', l:'Desired outcome', t:'text', p:'What do you need to walk out of this meeting with?'}
+  ]},
+  workloadAssessment: { label:'Workload assessment', icon:'ti-chart-bar', desc:'Sentinel workload review with optimization recommendations', fields:[
+    {k:'type', l:'Workload type', t:'sel', opts:['Analytics rules (detection engineering)','SOAR playbooks (Logic Apps / Azure Functions)','Data connectors','Watchlists','KQL hunting queries','Workbooks / dashboards','Automation rules','Lighthouse / cross-tenant delegation assignments','PIM role assignments','Full environment audit']},
+    {k:'currentState', l:'Current state & metrics', t:'ta', p:'Count of rules/playbooks/connectors, volume, cost, performance issues...'},
+    {k:'issues', l:'Current issues / gaps', t:'ta', p:'Alert fatigue, false positives, missing coverage, performance gaps, cost overruns...'},
+    {k:'goals', l:'Assessment goals', t:'ta', p:'Optimization plan? Migration readiness? Cost reduction? Coverage report?'}
+  ]},
+  fixPlan: { label:'Fix plan', icon:'ti-tool', desc:'Actionable remediation with steps, validation and rollback', fields:[
+    {k:'issue', l:'Issue / gap description', t:'ta', p:'Describe the problem in detail...'},
+    {k:'affected', l:'Affected component / area', t:'text', p:'e.g. Lighthouse delegation model, PIM roles, specific analytics rule, data connector'},
+    {k:'severity', l:'Severity', t:'sel', opts:['Critical — operational impact now','High — security risk or SLA impact','Medium — best practice gap','Low — optimization opportunity']},
+    {k:'current', l:'Current behavior', t:'ta', p:'What is happening today that should not be?'},
+    {k:'desired', l:'Desired end state', t:'ta', p:'What should happen after the fix is applied?'},
+    {k:'constraints', l:'Constraints', t:'ta', p:'Change windows, approval requirements, security policy, vendor limitations...'}
+  ]}
+};
+
+function quickPrompts() {
+  const p = envProfile.platform || '';
+  return [
+    { t: p.includes('Migrating') ? 'Generate a full Sentinel → Defender Data Lake migration plan for my environment' : 'Generate a full HLD for our Microsoft Sentinel MSSP architecture', i:'ti-file-description' },
+    { t: 'Perform a PIM / JIT access architecture gap analysis for our multi-tenant Sentinel environment', i:'ti-zoom-in' },
+    { t: 'Create a stakeholder question framework for our Microsoft TAM escalation call', i:'ti-messages' },
+    { t: 'Identify MSSP workspace design gaps and produce a prioritized fix roadmap', i:'ti-topology-complex' },
+    { t: 'Generate a SOAR playbook coverage assessment with remediation recommendations', i:'ti-chart-bar' },
+    { t: 'Generate KQL hunting queries for BPFDoor and lateral movement TTPs in Sentinel', i:'ti-terminal-2' }
+  ];
+}
+
+// ════════════════════════════════════════════════════════════
+// MARKDOWN RENDERER
+// ════════════════════════════════════════════════════════════
+function ri(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong style="font-weight:500;">$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--text-info);">$1</code>');
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function md(text) {
+  if (!text) return '';
+  const lines = text.split('\n');
+  let html = '', inCode = false, codeLines = [], inTable = false, tableRows = [];
+  const flushT = () => {
+    if (!tableRows.length) return;
+    let th = '<div style="overflow-x:auto;margin:10px 0;"><table class="mdt">';
+    tableRows.forEach((row, ri2) => {
+      if (row.match(/^\|[\s\-:|]+\|$/)) { if (ri2 === 1) th += '</tr></thead><tbody>'; return; }
+      const cells = row.split('|').filter((c,i,a)=>i>0&&i<a.length-1);
+      if (ri2 === 0) { th += '<thead><tr>'; cells.forEach(c=>{th+=`<th>${ri(c.trim())}</th>`;}); }
+      else { th += '<tr>'; cells.forEach(c=>{th+=`<td>${ri(c.trim())}</td>`;}); th += '</tr>'; }
+    });
+    th += '</tbody></table></div>'; html += th; tableRows = []; inTable = false;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.startsWith('```')) {
+      if (!inCode) { if(inTable) flushT(); inCode=true; codeLines=[]; }
+      else { html+=`<pre style="background:var(--bg3);padding:10px 12px;border-radius:var(--r);font-size:11px;overflow-x:auto;border:0.5px solid var(--border);margin:8px 0;line-height:1.5;"><code style="font-family:var(--mono);">${codeLines.map(esc).join('\n')}</code></pre>`; inCode=false; codeLines=[]; }
+      continue;
+    }
+    if (inCode) { codeLines.push(l); continue; }
+    if (l.startsWith('|')) { inTable=true; tableRows.push(l); continue; } else if (inTable) flushT();
+    if (l.startsWith('# ')) html+=`<h1 style="font-size:18px;font-weight:600;margin:20px 0 10px;padding-bottom:8px;border-bottom:0.5px solid var(--border);">${ri(l.slice(2))}</h1>`;
+    else if (l.startsWith('## ')) html+=`<h2 style="font-size:15px;font-weight:600;margin:16px 0 7px;padding-bottom:5px;border-bottom:0.5px solid var(--border);">${ri(l.slice(3))}</h2>`;
+    else if (l.startsWith('### ')) html+=`<h3 style="font-size:11px;font-weight:600;color:var(--text-info);margin:14px 0 5px;text-transform:uppercase;letter-spacing:.05em;">${ri(l.slice(4))}</h3>`;
+    else if (l.startsWith('#### ')) html+=`<h4 style="font-size:13px;font-weight:600;margin:10px 0 4px;">${ri(l.slice(5))}</h4>`;
+    else if (l.match(/^---+$/)) html+='<hr style="border:none;border-top:0.5px solid var(--border);margin:14px 0;">';
+    else if (l.startsWith('- ')||l.startsWith('* ')) html+=`<div style="display:flex;gap:7px;margin:3px 0;"><span style="color:var(--text-info);font-size:15px;line-height:1.4;min-width:10px;" aria-hidden="true">·</span><span style="font-size:13px;line-height:1.6;">${ri(l.slice(2))}</span></div>`;
+    else if (l.match(/^\d+\. /)) { const m=l.match(/^(\d+)\. (.+)$/); if(m) html+=`<div style="display:flex;gap:7px;margin:3px 0;"><span style="color:var(--text-info);font-size:12px;font-weight:500;min-width:16px;text-align:right;">${m[1]}.</span><span style="font-size:13px;line-height:1.6;">${ri(m[2])}</span></div>`; }
+    else if (l.trim()==='') html+='<div style="height:5px;"></div>';
+    else html+=`<p style="font-size:13px;line-height:1.7;margin:3px 0;">${ri(l)}</p>`;
+  }
+  if (inTable) flushT();
+  return html;
+}
+
+// ════════════════════════════════════════════════════════════
+// API
+// ════════════════════════════════════════════════════════════
+async function callAPI(messages) {
+  if (apiProvider === 'openai') return callOpenAI(messages);
+  if (apiProvider === 'google') return callGoogle(messages);
+  return callAnthropic(messages);
+}
+
+async function callAnthropic(messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'x-api-key':apiKey, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+    body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:4000, system:sys(), messages })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  return d.content?.[0]?.text || '';
+}
+
+async function callOpenAI(messages) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + apiKey },
+    body: JSON.stringify({ model:'gpt-4o', max_tokens:4000, messages:[{role:'system',content:sys()}, ...messages] })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  return d.choices?.[0]?.message?.content || '';
+}
+
+async function callGoogle(messages) {
+  const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + apiKey, {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json' },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: sys() }] }, contents, generationConfig: { maxOutputTokens: 4000 } })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+// ════════════════════════════════════════════════════════════
+// APP INIT
+// ════════════════════════════════════════════════════════════
+function initApp() {
+  // Env badge
+  const orgShort = envProfile.org?.split('—')[0]?.trim() || 'MSSP';
+  document.getElementById('env-bdg').textContent = orgShort;
+  document.getElementById('env-summary').innerHTML = `<i class="ti ti-server-2" aria-hidden="true"></i> ${envProfile.platform?.split('(')[0]?.trim() || 'Sentinel'} · ${envProfile.scale?.split('—')[0]?.trim() || 'Medium'}`;
+  if (painPoints.length > 0) {
+    document.getElementById('pain-summary').innerHTML = `<i class="ti ti-target" aria-hidden="true"></i> Focused on: ${painPoints.slice(0,2).map(p => p.split('/')[0].trim()).join(', ')}${painPoints.length > 2 ? ' +' + (painPoints.length-2) + ' more' : ''}`;
+  }
+
+  // Tabs
+  const tabsEl = document.getElementById('tabs');
+  [{m:'chat',i:'ti-message',l:'Chat'},{m:'tasks',i:'ti-list-check',l:'Tasks'},{m:'context',i:'ti-settings-2',l:'Context'}].forEach(t => {
+    const btn = document.createElement('button');
+    btn.className='tab'+(t.m==='chat'?' on':''); btn.dataset.mode=t.m;
+    btn.setAttribute('role','tab'); btn.setAttribute('aria-selected',t.m==='chat');
+    btn.innerHTML=`<i class="ti ${t.i}" aria-hidden="true"></i> ${t.l}`;
+    btn.onclick=()=>setMode(t.m); tabsEl.appendChild(btn);
+  });
+
+  // Quick prompts
+  const grid = document.getElementById('qgrid');
+  quickPrompts().forEach(p => {
+    const btn = document.createElement('button'); btn.className='qp'; btn.setAttribute('role','listitem');
+    btn.innerHTML=`<i class="ti ${p.i}" style="flex-shrink:0;font-size:13px;margin-top:2px;color:var(--text-info);" aria-hidden="true"></i><span>${p.t} ↗</span>`;
+    btn.onclick=()=>sendChat(p.t); grid.appendChild(btn);
+  });
+
+  document.getElementById('chat-in').addEventListener('keydown', e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
+  document.getElementById('send-btn').onclick=()=>sendChat();
+  document.getElementById('gen-btn').onclick=runTask;
+  document.getElementById('copy-btn').onclick=()=>copyOut(false);
+  document.getElementById('copy-attr-btn').onclick=()=>copyOut(true);
+  document.getElementById('refine-btn').onclick=refineInChat;
+  document.getElementById('save-ctx-btn').onclick=saveCtx;
+}
+
+// ════════════════════════════════════════════════════════════
+// MODE
+// ════════════════════════════════════════════════════════════
+function setMode(m) {
+  ['chat','tasks','context'].forEach(p=>{document.getElementById('panel-'+p).style.display=p===m?'block':'none';});
+  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.mode===m;b.className='tab'+(on?' on':'');b.setAttribute('aria-selected',on);});
+  if (m==='tasks') renderTasks();
+}
+
+// ════════════════════════════════════════════════════════════
+// CHAT
+// ════════════════════════════════════════════════════════════
+function addMsg(role, html) {
+  const box=document.getElementById('msgs');
+  const empty=document.getElementById('chat-empty'); if(empty) empty.remove();
+  const wrap=document.createElement('div'); wrap.className=role==='user'?'msg-u':'msg-a';
+  const lbl=document.createElement('div'); lbl.className='msg-lbl'; lbl.textContent=role==='user'?'You':'Co-pilot';
+  const body=document.createElement('div'); body.innerHTML=html.includes('<')?html:md(html);
+  wrap.appendChild(lbl); wrap.appendChild(body);
+  box.appendChild(wrap); box.scrollTop=box.scrollHeight; return body;
+}
+
+async function sendChat(prefill) {
+  const inp=document.getElementById('chat-in');
+  const text=prefill||inp.value.trim();
+  if(!text||loading) return;
+  inp.value='';
+  addMsg('user',text); chatHistory.push({role:'user',content:text});
+  setLoad(true);
+  const bodyEl=addMsg('assistant','<em style="color:var(--text3);">Generating...</em>');
+  try {
+    const reply=await callAPI(chatHistory);
+    chatHistory.push({role:'assistant',content:reply});
+    bodyEl.innerHTML=md(reply);
+  } catch(e) {
+    bodyEl.innerHTML=`<span style="color:var(--text-danger);">Error: ${e.message}${e.message.includes('401')?` — <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--text-danger);">check your API key</a>`:''}</span>`;
+  } finally { setLoad(false); document.getElementById('msgs').scrollTop=99999; }
+}
+
+// ════════════════════════════════════════════════════════════
+// TASKS
+// ════════════════════════════════════════════════════════════
+function renderTasks() {
+  const tabEl=document.getElementById('task-tabs'); tabEl.innerHTML='';
+  Object.entries(TASKS).forEach(([key,task])=>{
+    const btn=document.createElement('button');
+    btn.className='tab'+(key===selTask?' on':''); btn.style.flexShrink='0'; btn.style.whiteSpace='nowrap';
+    btn.setAttribute('role','tab');
+    btn.innerHTML=`<i class="ti ${task.icon}" aria-hidden="true"></i> ${task.label}`;
+    btn.onclick=()=>{selTask=key;taskInputs={};document.getElementById('task-out').style.display='none';renderTasks();};
+    tabEl.appendChild(btn);
+  });
+  const task=TASKS[selTask];
+  const fa=document.getElementById('task-form');
+  fa.innerHTML=`<p style="font-size:13px;font-weight:600;margin:0 0 2px;">${task.label}</p><p style="font-size:12px;color:var(--text2);margin:0 0 14px;">${task.desc}</p>`+
+    task.fields.map(f=>{
+      const val=taskInputs[f.k]||'';
+      const base=`id="f-${f.k}" data-key="${f.k}" class="tf"`;
+      let inp;
+      if(f.t==='ta') inp=`<textarea ${base} style="min-height:68px;" placeholder="${f.p||''}">${val}</textarea>`;
+      else if(f.t==='sel') inp=`<select ${base}><option value="">Select...</option>${f.opts.map(o=>`<option${val===o?' selected':''}>${o}</option>`).join('')}</select>`;
+      else inp=`<input type="text" ${base} placeholder="${f.p||''}" value="${val}">`;
+      return `<div style="margin-bottom:10px;"><label class="field-lbl" for="f-${f.k}">${f.l}</label>${inp}</div>`;
+    }).join('');
+  fa.querySelectorAll('input,textarea,select').forEach(el=>{
+    el.addEventListener('input',e=>{taskInputs[e.target.dataset.key]=e.target.value;});
+    el.addEventListener('change',e=>{taskInputs[e.target.dataset.key]=e.target.value;});
+  });
+}
+
+function taskPrompt(key) {
+  const task=TASKS[key];
+  const vals=task.fields.map(f=>taskInputs[f.k]?f.l+': '+taskInputs[f.k]:null).filter(Boolean).join('\n\n');
+  const map={
+    hld:'Generate a complete, production-ready HLD document following the provided template structure. Every section populated with relevant content. Ready for architecture review board submission.',
+    migration:'Generate a comprehensive phased Migration Plan. Named phases (Discovery, Design, Pilot, Production Rollout, Optimization), prerequisites table, risk register, rollback procedures, stakeholder checkpoints.',
+    gapAnalysis:'Generate a complete Gap Analysis with full register table (Gap ID | Area | Current State | Target State | Severity | Root Cause | Recommended Fix | Estimated Effort | Owner | Priority) and a prioritized remediation roadmap.',
+    stakeholderQA:'Generate a Stakeholder Question Framework: (1) Questions by category with rationale, (2) Expected responses, (3) Counter-position/follow-up, (4) Escalation questions, (5) Preparation checklist, (6) Success criteria.',
+    workloadAssessment:'Generate a Workload Assessment report: executive summary, current state analysis, gaps and risks table, optimization recommendations with effort estimates, prioritized action plan with owners.',
+    fixPlan:'Generate a detailed Fix Plan: root cause analysis, step-by-step remediation (portal steps / CLI / KQL where applicable), validation criteria, rollback procedure, change management guidance, effort estimate.'
+  };
+  return (map[key]||'Generate a comprehensive '+task.label+'.')+'\n\n'+vals;
+}
+
+async function runTask() {
+  if(loading) return;
+  const hasInput=Object.values(taskInputs).some(v=>v&&v.trim());
+  if(!hasInput){alert('Please fill in at least one field.');return;}
+  setLoad(true);
+  const oa=document.getElementById('task-out'),oc=document.getElementById('task-out-body');
+  oa.style.display='block';
+  oc.innerHTML='<em style="color:var(--text3);font-size:13px;">Generating document — this may take 20–30 seconds for full HLDs...</em>';
+  oa.scrollIntoView({behavior:'smooth',block:'start'});
+  try {
+    lastOut=await callAPI([{role:'user',content:taskPrompt(selTask)}]);
+    oc.innerHTML=md(lastOut);
+  } catch(e) {
+    oc.innerHTML=`<span style="color:var(--text-danger);">Error: ${e.message}</span>`;
+  } finally { setLoad(false); }
+}
+
+function copyOut(withAttr) {
+  if(!lastOut) return;
+  const text=withAttr ? lastOut+`\n\n---\n*Generated with [Sentinel MSSP Co-Pilot](${TOOL_URL}) — free tool by [Nishant](${LINKEDIN_URL}), Senior Microsoft Sentinel Architect*` : lastOut;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById(withAttr?'copy-attr-btn':'copy-btn');
+    btn.innerHTML=`<i class="ti ti-check" aria-hidden="true"></i> Copied`; setTimeout(()=>{btn.innerHTML=withAttr?'<i class="ti ti-copy-plus" aria-hidden="true"></i> Copy with credit':'<i class="ti ti-copy" aria-hidden="true"></i> Copy';},2000);
+  });
+}
+
+function refineInChat() {
+  if(!lastOut) return;
+  setMode('chat');
+  document.getElementById('chat-in').value=`I just generated a ${TASKS[selTask].label}. Please review it and suggest improvements, fill any gaps, or expand specific sections:\n\n${lastOut.slice(0,600)}...`;
+}
+
+function setLoad(state) {
+  loading=state;
+  const sb=document.getElementById('send-btn'),gb=document.getElementById('gen-btn');
+  if(sb){sb.disabled=state;sb.style.opacity=state?'.5':'1';}
+  if(gb){gb.disabled=state;gb.innerHTML=state?'<i class="ti ti-loader" aria-hidden="true"></i> Generating...':'<i class="ti ti-wand" aria-hidden="true"></i> Generate document';}
+}
+
+// ════════════════════════════════════════════════════════════
+// CONTEXT
+// ════════════════════════════════════════════════════════════
+function saveCtx() {
+  extraCtx=document.getElementById('ctx-extra').value.trim();
+  hldCtxOverride=document.getElementById('ctx-hld').value.trim();
+  const sc=document.getElementById('ctx-saved'); sc.style.display='inline'; setTimeout(()=>{sc.style.display='none';},3000);
+}
+
+// ════════════════════════════════════════════════════════════
+// SHARE
+// ════════════════════════════════════════════════════════════
+function openShare() {
+  const post=`🛡️ I built a free AI co-pilot for Microsoft Sentinel MSSP architects — and I want to share it.
+
+It generates production-ready security architecture artifacts from plain English:
+
+→ Full HLD documents (your template, your environment)
+→ Sentinel → Defender Data Lake migration plans
+→ MSSP & PIM architecture gap analyses
+→ Stakeholder question frameworks for Microsoft TAMs
+→ Workload assessments & remediation plans
+
+No backend. No vendor lock-in. Use your own AI API key — Anthropic, OpenAI, or Google (~$1 for dozens of documents).
+
+Try it free 👉 ${TOOL_URL}
+
+---
+If you're a SOC manager or CISO dealing with Sentinel architecture debt, alert fatigue, or an upcoming Unified SOC migration — I also offer a complimentary Sentinel Detection Gap Audit.
+
+DM me or connect: ${LINKEDIN_URL}
+
+#MicrosoftSentinel #MSSP #AzureSentinel #DefenderXDR #SOC #CyberSecurity #SecurityArchitecture #KQL`;
+  document.getElementById('share-text').value=post;
+  document.getElementById('share-bg').style.display='flex';
+  document.getElementById('share-copied').style.display='none';
+}
+
+function closeShare() { document.getElementById('share-bg').style.display='none'; }
+
+function copyShare() {
+  const ta=document.getElementById('share-text');
+  navigator.clipboard.writeText(ta.value).then(()=>{
+    document.getElementById('share-copied').style.display='block';
+  });
+}
+</script>
+</body>
+</html>
