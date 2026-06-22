@@ -829,12 +829,17 @@ function setMode(m) {
 // ════════════════════════════════════════════════════════════
 // CHAT
 // ════════════════════════════════════════════════════════════
-function addMsg(role, html) {
+function addMsg(role, html, trusted) {
   const box=document.getElementById('msgs');
   const empty=document.getElementById('chat-empty'); if(empty) empty.remove();
   const wrap=document.createElement('div'); wrap.className=role==='user'?'msg-u':'msg-a';
   const lbl=document.createElement('div'); lbl.className='msg-lbl'; lbl.textContent=role==='user'?'You':'Co-pilot';
-  const body=document.createElement('div'); body.innerHTML=html.includes('<')?html:md(html);
+  // SECURITY: only render raw HTML for hardcoded internal strings explicitly
+  // marked trusted=true. Anything else (user input, model output) is always
+  // passed through md(), which HTML-escapes < and > before formatting.
+  // Never widen this to user- or model-supplied content — sessionStorage
+  // holds the visitor's own API key, so an XSS here is a key-exfil vector.
+  const body=document.createElement('div'); body.innerHTML=trusted?html:md(html);
   wrap.appendChild(lbl); wrap.appendChild(body);
   box.appendChild(wrap); box.scrollTop=box.scrollHeight; return body;
 }
@@ -846,7 +851,7 @@ async function sendChat(prefill) {
   inp.value='';
   addMsg('user',text); chatHistory.push({role:'user',content:text});
   setLoad(true);
-  const bodyEl=addMsg('assistant','<em style="color:var(--text3);">Generating...</em>');
+  const bodyEl=addMsg('assistant','<em style="color:var(--text3);">Generating...</em>', true);
   try {
     const reply=await callAPI(chatHistory);
     chatHistory.push({role:'assistant',content:reply});
